@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-proxy-svc
+  namespace: {{my_namespace}}
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres-proxy
+
+  ports:
+    - name: proxy_port
+      protocol: TCP
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: postgres-proxy-pod
+  namespace: {{my_namespace}}
+  labels:
+    app: postgres-proxy
+spec:
+  containers:
+    - name: socat
+      image: alpine/socat
+      command: [ "socat", "-dd", "TCP-LISTEN:5432,fork", "TCP:airflow-postgresql.{{target_namespace}}.svc.cluster.local:5432" ]
+      ports:
+        - containerPort: 5432
